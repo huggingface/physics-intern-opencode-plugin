@@ -1,12 +1,12 @@
-# PhysicsIntern — OpenCode plugin
+# PhysicsIntern — OpenCode bootstrap
 
-Bootstrap a **PhysicsIntern** research workspace in one command, from inside OpenCode.
+Set up a **PhysicsIntern** research workspace from inside OpenCode: a local workspace on your machine, a new shared space on the Hugging Face Hub for a team, or a shared space you join.
 
-PhysicsIntern is a methodology for using an AI coding agent to conduct theoretical physics and mathematics research. You write a question into `problem.md`; the agent then surveys the literature, drafts a plan, dispatches analytical derivations and numerical computations to fresh-context sub-agents, reviews each result, and synthesises an answer — committing after every step.
+PhysicsIntern is a method for using AI coding agents to do theoretical physics and mathematics research. The researcher writes the question and the goal in `project.md`. Agents then work in bounded sessions: they read the literature, derive and compute in fresh-context sub-agents, review each result blindly, and record results as cards whose status and evidence are computed by scripts. Each session comes back with a short LaTeX note and a one-page debrief, which the researcher answers; what they decide to keep goes into a shared LaTeX draft. In a shared space, every session ends in a pull request, and the researcher reads and answers in a browser through the project's private Space.
 
 ## Install
 
-OpenCode has no plugin marketplace, and its JS plugins can register only tools and hooks — not slash commands. So this ships as a **global command + a one-time installer**: clone this repo and run the installer.
+OpenCode has no plugin marketplace, and its plugins can register only tools and hooks, not commands. So this ships as a **global command and a kit**, copied into your OpenCode configuration by an installer:
 
 ```
 git clone https://github.com/huggingface/physics-intern-opencode-plugin
@@ -14,38 +14,35 @@ cd physics-intern-opencode-plugin
 ./install.sh
 ```
 
-This copies a global `/init-physics-intern` command and a vendored scaffolder kit into your OpenCode config dir (`${XDG_CONFIG_HOME:-~/.config}/opencode/`). Restart OpenCode afterwards so the command registers. Re-running `./install.sh` upgrades an existing install in place.
+It copies the `/init-physics-intern` command and the kit (the method and its scripts) into `${XDG_CONFIG_HOME:-~/.config}/opencode/`. Restart OpenCode afterwards so that the command registers; run `git pull && ./install.sh` to upgrade. The scripts run through [uv](https://docs.astral.sh/uv/); install it once (`curl -LsSf https://astral.sh/uv/install.sh | sh` or `brew install uv`). For shared spaces, log in to the Hub once with `hf auth login`.
 
 ## Use
 
-In a fresh, empty folder for your research problem:
+In an empty folder:
 
 ```
 opencode
-> /init-physics-intern    # scaffolds the workspace (may ask once to run a shell command)
+> /init-physics-intern
 ```
+
+The agent asks what to do (local, create or join), which other harnesses the folder should also work with, where, and for a shared space the organisation and project name or the repository to join. It then runs the initializer once (OpenCode may ask you to approve the shell command).
 
 Then:
 
-1. **Edit `problem.md`** — fill in the problem setup and the main question.
-2. **Exit and restart OpenCode in the folder** — so the workspace's `AGENTS.md`, commands, sub-agent roles, and `opencode.json` load.
-3. Run **`/survey`** to begin (or just tell OpenCode to start the autoresearch).
+1. In a new workspace, write the question in one line as the title of `project.md` and the goal under *Goal* (and seed papers in `literature/seeds.md`).
+2. **Exit and restart OpenCode in the workspace folder**, so that `AGENTS.md`, the skills (`.opencode/skills/`), the sub-agent roles and `opencode.json` load.
+3. Run **`/session-run`**. For a benchmark run in a local workspace, `/autoresearch`.
 
-Files are durable state and the session is ephemeral: you can clear the context at any time and the agent resumes from `research_log.md` and `plan.md`.
+## What it sets up
 
-## What `/init-physics-intern` scaffolds
-
-A self-contained workspace in the current folder:
-
-- `AGENTS.md` — the main-agent methodology (loaded each session).
-- `.opencode/commands/` — `/survey`, `/research-plan`, `/derive`, `/compute`, `/review`, `/critique`, `/finalize`, `/autoresearch`.
-- `.opencode/agents/` — the sub-agent role definitions (`mode: subagent`, auto-discovered).
-- `opencode.json` — workspace permissions.
-- `problem.md`, `research_log.md`, and artefact directories (`derivations/`, `computations/`, `critiques/`, `notes/`, `references/`, `data/`).
-- An initial git commit.
+- `.physics-intern/` — a committed copy of the method (prompts, renderer, scripts, Space app), so that everyone on a project runs the same version.
+- `project.toml`, `project.md`, `conventions.md`, `draft.tex`, `literature/seeds.md`, and the folders for cards, artefacts and sessions.
+- The harness files rendered from the method copy (`AGENTS.md`, `.opencode/`, `opencode.json`, and those of any other harness you chose), which are git-ignored and personal to each checkout.
+- For a shared space: the private workspace, traces, sources and chat-debug datasets and the Space, in your organisation.
+  The Space gets a copy of your login token as its secret `HF_TOKEN`, or the token in `PHYSICS_INTERN_SPACE_TOKEN` if that variable is set when you start the harness. A dedicated token needs only read and write access to the repositories of your organisation, and *Make calls to Inference Providers* for the Space's future assistant.
 
 ## Notes
 
-- **Sub-agent dispatch is version-dependent.** Dispatching *custom* sub-agents (the roles above) via the `task` tool or `@mention` has been limited in some OpenCode builds — `subagent_type` was hardcoded to the built-ins `explore`/`general`/`mary` (see opencode issue #29616). If your build can't dispatch the custom roles, the workspace `AGENTS.md` explains the fallback: run each role in the main-agent context from its role file. Verify on your version.
-- The installer only adds the user-invoked `/init-physics-intern` command globally. The methodology commands and sub-agent roles are scaffolded **into each workspace**, not added to your other projects.
-- This repository is a generated build artifact. The methodology source of truth lives upstream and is assembled here by `build-opencode-plugin.sh` — edit upstream, not here.
+- **Custom sub-agent dispatch has depended on the OpenCode version.** Some builds only accepted the built-in `explore` and `general` roles (opencode issue #29616). If yours cannot dispatch the method's roles, the workspace's `AGENTS.md` explains the fallback.
+- The installer only adds the `/init-physics-intern` command globally. The method's skills and sub-agent roles live in each workspace, not in your other projects.
+- This repository is a build artefact. The source of truth is upstream, assembled here by `build-opencode-plugin.sh`; edit upstream, not here.

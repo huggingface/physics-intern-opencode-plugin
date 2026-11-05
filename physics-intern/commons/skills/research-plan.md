@@ -1,23 +1,20 @@
 ---
 name: research-plan
-description: Draft or update plan.md — the numbered research strategy. Forks a fresh-context planner sub-agent. HITL after return.
+description: Draft an approach and next steps for the project with a fresh-context planner sub-agent. The draft goes in the session folder; you offer it to the researcher as tick lines in your debrief, and project.md changes only when they tick them.
 agent: planner
-arguments_hint: "[optional feedback or scope hints]"
-output_pattern: plan.md
+arguments_hint: "[feedback or scope hints, optional]"
 ---
 
-Draft or update `plan.md` for the problem in `./problem.md`, using `survey.md` and `research_log.md` as inputs. The substantive work happens inside the `planner` sub-agent (fresh context).
+Draft or revise the approach and the next steps. The `planner` sub-agent reads `project.md`, the cards, the literature overview, the notes and the handoffs of earlier sessions, and writes a draft. `project.md` is the researcher's: the draft reaches it only through lines they tick.
 
 ## Steps
 
-1. **Dispatch the `planner` sub-agent**, passing any user feedback or scope hints inline. See {{workspace_doc}} §3 (Dispatch syntax) for the exact tool invocation. The planner reads `./problem.md`, `./survey.md` (if it exists), and `./research_log.md`; follows its role definition in `{{agents_dir}}/planner{{agent_ext}}`; and writes `./plan.md`. If `plan.md` already exists, the planner marks completed steps, drops or revises as warranted. The structured `## Summary` / `## Result` / `## Flags` goes at the top of `plan.md`.
+1. **Collect the inputs**: what the researcher asked for (their answers and notes, from `received.md`), and any scope hint from the operator.
 
-2. **Run the integration loop** when the planner returns:
-   - Read the `## Summary` / `## Result` / `## Flags` from `plan.md`.
-   - Disposition every flag in `notes/flags.md`. Suggested Conventions/Sanity Checks from the planner go to the appropriate `research_log.md` sections.
-   - Commit as `research-plan: <one-line summary>`.
-   - **Present the plan to the user for approval.** This is the post-plan HITL gate — do not start dispatching `/derive` or `/compute` until the user confirms.
+2. **Dispatch the `planner` sub-agent** (see the dispatch syntax for your harness in AGENTS.md) with, inline: the session ID, the inputs above, and the output path `sessions/S<n>/plan.md`.
 
-## Notes
-
-- Targeted edits to `plan.md` (marking a step done, dropping an obsolete step, retitling) are handled by you directly without re-invoking this skill. Re-invoke only for strategy-level changes.
+3. **Integrate** (AGENTS.md §6):
+   - Read the return block (the planner returns it in its reply only).
+   - Turn the draft into tick lines for your debrief: one to set the approach (if it changes), one per next step to add (in order), one to set the definition of done if `project.md` has none, one per next step to remove (with its reason). Proposed conventions become a question or a tick line too. Approaches set aside, with their reasons, go in the *Handoff* of the log.
+   - Disposition every flag in the session log, log the dispatch, run regen and commit: `[S<n>] research-plan: <one-line summary>`.
+   - Under `/autoresearch`, apply the draft to `project.md` yourself and log the decision as a skipped gate.

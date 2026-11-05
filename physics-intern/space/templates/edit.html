@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "macros.html" import sign_in_first %}
+{% block title %}Edit {{ path }}{% endblock %}
+{% block content %}
+<div class="narrow">
+  <div class="filebar">
+    <div class="fleft"><a href="{{ back }}" class="fmeta">← Back</a><span class="fname">{{ path }}</span>
+      <span class="fmeta">Markdown, with equations in LaTeX between $…$. Saving commits the file under your name.</span></div>
+  </div>
+  {% if error %}<div class="error">{{ error }}</div>{% endif %}
+  <form method="post" action="/edit/{{ path }}">
+    <textarea class="code" name="text" spellcheck="false" {{ 'readonly' if not user }}>{{ text }}</textarea>
+    <input type="hidden" name="base" value="{{ base }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="actions">
+      {% if user %}<button class="primary">Save</button>{% endif %}
+      <a href="/edit/{{ path }}" class="small">Discard my changes</a>
+    </div>
+    {% if not user %}{{ sign_in_first(local, sign_in, "edit") }}{% endif %}
+  </form>
+</div>
+{% endblock %}

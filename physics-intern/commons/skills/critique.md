@@ -1,27 +1,22 @@
 ---
 name: critique
-description: Strategic critique of the overall research state, in a fresh-context critic sub-agent. Identifies strategic drift, plan-viability issues, coherence problems, under-sourced claims, citation gaps.
+description: Strategic critique of the overall research state by a fresh-context critic sub-agent - drift from the brief and the approach, viability, coherence of established claims, fragile foundations, unreviewed evidence.
 agent: critic
-arguments_hint: "[optional focus from main agent]"
-artefact_kind: CR-NNN
-output_pattern: critiques/CR-NNN.md
+arguments_hint: "[focus, optional]"
 ---
 
-Run a strategic critique. The `critic` sub-agent reads `research_log.md` and `plan.md`, spot-checks artefacts as needed, and files findings in `critiques/CR-NNN.md`. Findings are proposals — you disposition each.
+Run a strategic critique. The `critic` sub-agent reads `INDEX.md`, `project.md` and the session brief, spot-checks artefacts, and files findings. Findings are proposals; you disposition each one.
 
 ## Steps
 
-1. **Determine the next `CR-NNN` number.** List `critiques/CR-*.md` and add 1; zero-pad.
+1. **Get the ID** with `session.py next CR` (for example `CR-S12-1`).
 
-2. **Collect one-line summaries of prior critiques** to pass to the new critic. For each existing `critiques/CR-MMM.md`, extract one line: the filed date and headline finding. This prevents repetition but does not leak full prior analyses.
+2. **Collect one-line summaries of earlier critiques**: for each `critiques/CR-*.md`, its date and headline finding. This prevents repetition without passing earlier analyses.
 
-3. **Dispatch the `critic` sub-agent**, passing the prior-critique one-liners and any focus from the user inline. See {{workspace_doc}} §3 (Dispatch syntax) for the exact tool invocation. The critic reads `research_log.md` (esp. Established Results), `plan.md`, spot-checks artefacts as needed, follows its role definition in `{{agents_dir}}/critic{{agent_ext}}`, and writes `critiques/CR-NNN.md` with YAML frontmatter (`filed: YYYY-MM-DD`, `status: pending`), `## Findings`, and an empty `## Resolution`. The structured `## Summary` / `## Result` / `## Flags` goes at the top.
+3. **Dispatch the `critic` sub-agent** (see the dispatch syntax for your harness in AGENTS.md) with the critique ID, the session ID, the one-line summaries and any focus, inline.
 
-4. **Run the integration loop** when the critic returns:
-   - Read `## Summary` / `## Result` / `## Flags` from `critiques/CR-NNN.md`.
-   - **Do not act on findings unilaterally.** Disposition each finding inline in the critique file's `## Resolution` section (resolve / dismiss / defer with a reason). Update the YAML `status:` field accordingly.
-   - For findings that imply a strategy-level change, re-invoke `/research-plan` after the critique commit lands.
-   - Disposition any general flags in `notes/flags.md`.
-   - Commit as `critique(CR-NNN): <one-line summary>`.
-
-5. **Checks and balances.** Before acting on a major critique finding that would substantially change direction, seek a second opinion — another `/critique` or a confirming `/review` — per {{workspace_doc}} §3.
+4. **Integrate** (AGENTS.md §6):
+   - Read the return block.
+   - Disposition each finding in the critique's `## Resolution` (resolve, dismiss or defer, with a reason) and update its `status:` field (`resolved`, `partially resolved` or `deferred`). Do not act on a finding that would change direction before a second opinion (AGENTS.md §6).
+   - Findings that call for work become dispatches in this session, or next steps offered as tick lines in your debrief. A finding about a card written in this session is fixed by correcting that card (AGENTS.md §3).
+   - Disposition general flags in the session log, log the dispatch, run regen and commit: `[S<n>] critique(<id>): <one-line summary>`.

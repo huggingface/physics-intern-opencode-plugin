@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, card_row %}
+{% block title %}{{ card.id }}{% endblock %}
+{% block content %}
+<div class="narrow">
+  <p class="record-note">Session record{% if card.session %} · <a href="/session/{{ card.session }}">{{ card.session }}</a>{% endif %}</p>
+  <div class="sheet">
+    <div class="filebar"><div class="fleft"><span class="fname">{{ card.id }}</span> {{ badge(row.status) }}
+      {% if row.draft %}<span class="chip">in the draft as a {{ row.draft }}</span>{% endif %}
+      {% if row.status_text != row.status %}<span class="fmeta">{{ row.status_text | md_inline }}</span>{% endif %}</div></div>
+    <div class="claim-box">{{ card.statement | md_inline }}</div>
+    {% if row.recheck %}<div class="warn"><b>Needs re-check.</b> It depends, directly or not, on
+      {% for cid, st in row.recheck %}{{ cid | md_inline }} ({{ st }}){{ ", " if not loop.last }}{% endfor %}.</div>{% endif %}
+    {% if card.body.strip() %}<div class="md">{{ card.body | md }}</div>{% endif %}
+    <p class="fmeta" style="margin-top:14px">Origin: {{ origin | md_inline }}{% if trace %} · <a href="{{ trace }}">trace of {{ card.session }}</a>{% endif %}</p>
+  </div>
+
+  {% if card.kind == "claim" %}
+  <div class="sheet">
+    <div class="label">Evidence</div>
+    {% for item in evidence %}
+    <div class="evidence">
+      <h3 style="margin:0 0 6px;font-size:1rem">{{ item.title | md_inline }}</h3>
+      <div class="md">{{ (item.summary or "(empty summary)") | md }}</div>
+      {% for f in item.files %}<details><summary>Full material: {{ f.path }}</summary><pre>{{ f.text }}</pre></details>{% endfor %}
+      {% for review in item.reviews %}<details><summary>{{ review.title }}</summary><div class="md">{{ review.body | md }}</div></details>{% endfor %}
+    </div>
+    {% else %}
+    <p class="muted" style="margin:0">No evidence yet: no derivation or computation supports this claim.</p>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% for label, rows in related %}
+  <div class="sheet"><div class="label">{{ label }}</div><ul class="rows">{% for r in rows %}{{ card_row(r) }}{% endfor %}</ul></div>
+  {% endfor %}
+</div>
+{% endblock %}

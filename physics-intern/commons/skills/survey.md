@@ -1,23 +1,27 @@
 ---
 name: survey
-description: Research-landscape survey for the problem in problem.md. Forks a fresh-context surveyor sub-agent.
+description: Literature work by a fresh-context surveyor sub-agent - expand from the seed papers and the papers the researcher rated high, along citations (INSPIRE, arXiv), write one paper card per useful paper, download sources, and update the overview of the field. Can be dispatched in any session, for the whole problem or for a narrower need.
 agent: surveyor
-arguments_hint: "[optional user hints]"
-output_pattern: survey.md
+arguments_hint: "[focus, optional]"
 ---
 
-Run a research-landscape survey for the problem stated in `./problem.md`. The substantive work happens inside the `surveyor` sub-agent (fresh context). You stay in the loop only as coordinator.
+Run literature work. The `surveyor` sub-agent reads papers, writes paper cards and updates `literature/overview.md`; you pass it the focus and integrate what it found.
 
 ## Steps
 
-1. **Confirm the workspace is ready.** `./problem.md` must exist and be filled in — its `### Problem setup` and `### Main question` sections must not still hold the skeleton placeholder text. If they do, tell the user to fill in `problem.md` first and stop.
+1. **Check the inputs.** `project.md` must state the question. `literature/seeds.md` lists the researcher's seed papers and `literature/ratings.yaml` their ratings; both may be empty.
 
-2. **Dispatch the `surveyor` sub-agent**, passing any user hints inline. See {{workspace_doc}} §3 (Dispatch syntax) for the exact tool invocation. The surveyor reads `./problem.md`, follows its role definition in `{{agents_dir}}/surveyor{{agent_ext}}`, runs web/arxiv search, and writes `./survey.md` with sections: Background, Question framing (only if there is a load-bearing disagreement), Known approaches, Known pitfalls, Key references. The structured `## Summary` / `## Result` / `## Flags` goes at the top of `survey.md`.
+2. **Dispatch the `surveyor` sub-agent** (see the dispatch syntax for your harness in AGENTS.md) with, inline:
+   - the session ID;
+   - the focus: the whole problem for a first survey, or the specific need of the current work (a result a derivation needs, a convention to pin down, papers the researcher pointed to in a debrief);
+   - the paper cards that already exist (from `INDEX.md`), so that it does not duplicate them.
 
-   Do **not** put multi-paragraph instructions in the dispatch prompt; the role definition already lives in `{{agents_dir}}/surveyor{{agent_ext}}` and the surveyor will read it.
+   Do not put a long instruction in the dispatch; the role definition already says how to work, including how to use the ratings.
 
-3. **Run the integration loop** when the surveyor returns:
-   - Read the `## Summary` / `## Result` / `## Flags` from `survey.md`.
-   - Disposition every flag in `notes/flags.md`.
-   - Commit as `survey: <one-line summary>`.
-   - Present the result to the user. Suggested next step: `/research-plan`. Pause for user input — `/survey` is the first HITL gate.
+3. **Integrate** (AGENTS.md §6):
+   - Read the return block.
+   - Disposition every flag in the session log. A flag that calls for work becomes a dispatch in this session or a next step offered in your debrief; one that needs the researcher's decision (two papers using opposite sign conventions, two readings of the question) becomes a question in your debrief.
+   - Write no cards from the survey: its findings stay in the overview and the paper cards (AGENTS.md §3). A published result the work will rely on becomes a next step to check, and a claim once a derivation or computation has checked it.
+   - Log the dispatch.
+   - Run regen and commit: `[S<n>] survey: <N paper cards, one-line summary>`. Sources under `literature/sources/` are git-ignored; in shared mode `session.py end` uploads them to the sources dataset.
+   - If the return reports a load-bearing disagreement between approaches, the approach needs a decision: dispatch `/research-plan`, and offer its approach in your debrief.
